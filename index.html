@@ -2,8 +2,11 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Monitoring Produksi SYE</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1B5E20">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <style>
@@ -87,10 +90,17 @@ footer.src{font-size:11px;color:var(--abu);padding:14px 22px;}
   nav.side > div[style]{display:none;}
   .grid.kpi{grid-template-columns:1fr 1fr;}
   header .row{flex-wrap:wrap;}
+  header.top{position:static;padding:10px 14px;gap:8px;}
+  header.top h1{font-size:15.5px;}
+  .status{font-size:11px;}
+  .btnrow{gap:6px;}
+  .btnrow .btn{font-size:11.5px;padding:7px 9px;}
   .card:has(.tablewrap) > h3::after{content:" (geser ke kanan untuk lihat kolom lainnya →)";font-weight:400;font-size:11px;color:var(--abu);}
 }
 @media (max-width:420px){
   .grid.kpi{grid-template-columns:1fr;}
+  header.top h1{font-size:14px;}
+  .status{font-size:10.5px;}
 }
 </style>
 </head>
@@ -118,8 +128,8 @@ footer.src{font-size:11px;color:var(--abu);padding:14px 22px;}
         <button class="btn" id="btnRefresh" style="display:none">&#8635; Refresh Data</button>
         <button class="btn" id="btnLock">&#128274; Admin</button>
         <button class="btn solid" id="btnUpload" disabled title="Masuk sebagai Admin dahulu">&#8593; Update Excel</button>
-        <button class="btn" id="btnCsv" disabled>&#8595; Unduh CSV</button>
         <button class="btn" id="btnPrint" disabled>&#128438; Cetak / PDF</button>
+        <button class="btn" id="btnInstall" style="display:none">&#11014; Instal Aplikasi</button>
       </div>
       <input type="file" id="fileInput" accept=".xlsx" style="display:none">
     </header>
@@ -654,7 +664,6 @@ function renderAll(){
   document.getElementById("statusline").innerHTML = ok
     ? `<span class="dot on"></span>Data s.d. <b>${DATA.tgl.getDate()} ${BLN_ID[DATA.tgl.getMonth()]} ${DATA.tgl.getFullYear()}</b> &middot; Sisa HKE tahun ini: <b>${DATA.hke.sisa ?? "-"}</b>${syncBadge}`
     : `<span class="dot off"></span>Belum ada data - unggah file Excel untuk mulai`;
-  document.getElementById("btnCsv").disabled = !ok;
   document.getElementById("btnPrint").disabled = !ok;
   document.getElementById("btnRefresh").style.display = CONFIG.syncUrl ? "inline-block" : "none";
   document.getElementById("btnUpload").title = autoSyncActive ? "Mode sinkron otomatis aktif - upload manual tetap bisa dipakai sebagai cadangan" : (isAdmin?"":"Masuk sebagai Admin dahulu");
@@ -988,19 +997,28 @@ function renderSumber(){
   box.innerHTML = html;
 }
 
-// ---------- unduh CSV & cetak ----------
-document.getElementById("btnCsv").onclick = ()=>{
-  if(!currentCsv.length){
-    const active = document.querySelector("nav.side a.active").dataset.page;
-    alert("Buka halaman Produksi per Divisi atau KKPA dahulu untuk memilih tabel yang akan diunduh.");
-    return;
-  }
-  const csv = currentCsv.map(row=>row.map(v=> typeof v==="number" ? v.toString().replace(".",",") : `"${v}"`).join(";")).join("\n");
-  const blob = new Blob(["\ufeff"+csv], {type:"text/csv;charset=utf-8;"});
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-  a.download = "tabel_sye_"+(DATA.tgl?DATA.tgl.toISOString().slice(0,10):"data")+".csv"; a.click();
-};
+// ---------- cetak ----------
 document.getElementById("btnPrint").onclick = ()=> window.print();
+
+// ---------- instal aplikasi (PWA) ----------
+let installEvt;
+window.addEventListener("beforeinstallprompt", e=>{
+  e.preventDefault();
+  installEvt = e;
+  document.getElementById("btnInstall").style.display = "inline-block";
+});
+document.getElementById("btnInstall").onclick = async ()=>{
+  if(!installEvt) return;
+  await installEvt.prompt();
+  installEvt = null;
+  document.getElementById("btnInstall").style.display = "none";
+};
+window.addEventListener("appinstalled", ()=>{
+  document.getElementById("btnInstall").style.display = "none";
+});
+if("serviceWorker" in navigator && location.protocol.startsWith("http") && document.querySelector('link[rel="manifest"]')){
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
 </script>
 </body>
 </html>

@@ -268,8 +268,12 @@ let currentCsv = [];
 // mengaktifkan mode sinkron otomatis (atasan tidak perlu upload Excel sendiri).
 // Biarkan syncUrl kosong ("") untuk tetap memakai mode upload manual seperti biasa.
 const CONFIG = {
-  syncUrl: "", // diisi setelah Apps Script SYE dideploy
-  token: "sye-pamukan1-2026",
+  // Isi syncUrl dengan Web App URL Apps Script MULTI-ESTATE (satu script untuk
+  // semua estate, lihat BACA_DULU_PAMUKAN1.txt) untuk mengaktifkan sinkron
+  // otomatis. Biarkan kosong untuk tetap memakai mode upload manual.
+  syncUrl: "", // diisi setelah Apps Script multi-estate dideploy
+  estateCode: "SYE",
+  token: "pamukan1-2026",
   autoRefreshMinutes: 20, // sinkron ulang otomatis tiap sekian menit selama halaman dibuka
 };
 let autoSyncActive = false, autoSyncTimer = null;
@@ -369,6 +373,7 @@ async function tryAutoSync(force){
   try{
     const u = new URL(CONFIG.syncUrl);
     u.searchParams.set("token", CONFIG.token);
+    u.searchParams.set("estate", CONFIG.estateCode);
     if(force) u.searchParams.set("refresh","1");
     const res = await fetch(u.toString(), {cache:"no-store"});
     const json = await res.json();
